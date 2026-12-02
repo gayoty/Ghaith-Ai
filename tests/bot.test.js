@@ -162,7 +162,6 @@ describe('config and generateAiReply', () => {
       DISCORD_TOKEN: 'test-token',
       AI_PROVIDER: 'gemini',
       AI_API_KEY: 'gemini-key',
-      AI_MODEL: 'gemini-2.5-flash',
     });
 
     const reply = await generateAiReply({
@@ -172,7 +171,7 @@ describe('config and generateAiReply', () => {
     });
 
     assert.equal(reply, 'أهلاً يا عسل اموااااح 😘💋✨');
-    assert.match(capturedUrl, /models\/gemini-2\.5-flash:generateContent$/);
+    assert.match(capturedUrl, /models\/gemini-3\.5-flash-lite:generateContent$/);
     assert.equal(capturedOptions.headers['x-goog-api-key'], 'gemini-key');
   });
 

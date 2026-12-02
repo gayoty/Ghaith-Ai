@@ -66,10 +66,10 @@ export function loadEnvFiles(cwd = process.cwd(), targetEnv = process.env) {
 }
 
 const DEFAULT_MODELS = {
-  gemini: 'gemini-2.5-flash',
+  gemini: 'gemini-3.5-flash-lite',
   groq: 'llama-3.3-70b-versatile',
   openai: 'gpt-4o-mini',
-  openrouter: 'google/gemini-2.5-flash',
+  openrouter: 'google/gemini-3.5-flash-lite',
   custom: 'gpt-4o-mini',
 };
 
@@ -87,7 +87,7 @@ export function loadConfig(env = process.env) {
     discordToken: (env.DISCORD_TOKEN || '').trim(),
     aiProvider: provider,
     aiApiKey: (env.AI_API_KEY || '').trim(),
-    aiModel: (env.AI_MODEL || '').trim() || DEFAULT_MODELS[provider] || 'gemini-2.5-flash',
+    aiModel: (env.AI_MODEL || '').trim() || DEFAULT_MODELS[provider] || 'gemini-3.5-flash-lite',
     aiBaseUrl: (env.AI_BASE_URL || '').trim() || DEFAULT_BASE_URLS[provider] || '',
     maxHistory,
     allowDm: (env.ALLOW_DM || 'true').trim().toLowerCase() !== 'false',
