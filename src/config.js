@@ -1,4 +1,69 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import dotenv from 'dotenv';
 import { DEFAULT_SYSTEM_PROMPT } from './persona.js';
+
+const INVISIBLE_BIDI_REGEX = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+
+/**
+ * ينظف نص ملف .env من الرموز الخفية (مثل علامات اتجاه النص العربي) قبل التحليل.
+ */
+export function parseEnvContent(rawContent) {
+  const cleaned = String(rawContent || '').replace(INVISIBLE_BIDI_REGEX, '');
+  return dotenv.parse(cleaned);
+}
+
+/**
+ * يبحث عن ملف .env (أو أسماء بديلة شائعة مثل env / .env.txt / src/.env) ويحمل قيمه في process.env.
+ */
+export function loadEnvFiles(cwd = process.cwd(), targetEnv = process.env) {
+  const candidates = [
+    path.join(cwd, '.env'),
+    path.join(cwd, '.env.local'),
+    path.join(cwd, 'env'),
+    path.join(cwd, '.env.txt'),
+    path.join(cwd, 'src', '.env'),
+  ];
+
+  // فحص أيضاً أي ملف اسمه ".env" مع مسافات زائدة عن طريق الخطأ
+  try {
+    for (const entry of fs.readdirSync(cwd)) {
+      if (entry.trim() === '.env' && entry !== '.env') {
+        candidates.unshift(path.join(cwd, entry));
+      }
+    }
+  } catch {
+    // تجاهل أي خطأ في قراءة المجلد
+  }
+
+  for (const filePath of candidates) {
+    if (!fs.existsSync(filePath)) continue;
+    try {
+      const stat = fs.statSync(filePath);
+      if (!stat.isFile()) continue;
+
+      const raw = fs.readFileSync(filePath, 'utf8');
+      const parsed = parseEnvContent(raw);
+      for (const [key, value] of Object.entries(parsed)) {
+        if (!targetEnv[key]) {
+          targetEnv[key] = value;
+        }
+      }
+
+      return {
+        loadedFile: path.relative(cwd, filePath) || path.basename(filePath),
+        keysFound: Object.keys(parsed),
+      };
+    } catch {
+      // تجربة المرشح التالي
+    }
+  }
+
+  return {
+    loadedFile: null,
+    keysFound: [],
+  };
+}
 
 const DEFAULT_MODELS = {
   gemini: 'gemini-2.5-flash',

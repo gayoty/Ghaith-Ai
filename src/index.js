@@ -1,11 +1,12 @@
-import 'dotenv/config';
+import fs from 'node:fs';
 import { ActivityType, Client, Events, GatewayIntentBits, Partials } from 'discord.js';
 import { generateAiReply } from './ai.js';
-import { loadConfig, validateConfig } from './config.js';
+import { loadConfig, loadEnvFiles, validateConfig } from './config.js';
 import { ConversationMemory } from './memory.js';
 import { EMPTY_MENTION_PROMPT, ERROR_FALLBACK_REPLY } from './persona.js';
 import { shouldRespondToMessage, splitDiscordMessage, stripBotMention } from './utils.js';
 
+const envInfo = loadEnvFiles();
 const config = loadConfig();
 const configErrors = validateConfig(config);
 
@@ -14,7 +15,32 @@ if (configErrors.length > 0) {
   for (const err of configErrors) {
     console.error(`  - ${err}`);
   }
-  console.error('\n💡 انسخ ملف .env.example إلى .env وضع بياناتك الحقيقية هناك.');
+
+  console.error(`\n🔍 تشخيص سريع (المجلد الحالي: ${process.cwd()}):`);
+  if (envInfo.loadedFile) {
+    console.error(`  - تم العثور على الملف: "${envInfo.loadedFile}"`);
+    console.error(
+      `  - المفاتيح المقروءة بداخله: ${
+        envInfo.keysFound.length > 0 ? envInfo.keysFound.join(', ') : '(الملف فارغ أو صيغته غير صحيحة)'
+      }`
+    );
+  } else {
+    let envLikeFiles = [];
+    try {
+      envLikeFiles = fs
+        .readdirSync(process.cwd())
+        .filter((name) => name.toLowerCase().includes('env'));
+    } catch {
+      envLikeFiles = [];
+    }
+    console.error(
+      `  - لم يتم العثور على ملف .env. الملفات المشابهة الموجودة: ${
+        envLikeFiles.length > 0 ? envLikeFiles.join(', ') : '(لا يوجد)'
+      }`
+    );
+  }
+
+  console.error('\n💡 تأكد أن ملف .env موجود في المجلد الرئيسي وبداخله DISCORD_TOKEN و AI_API_KEY.');
   process.exit(1);
 }
 

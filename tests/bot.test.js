@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { generateAiReply } from '../src/ai.js';
-import { loadConfig, validateConfig } from '../src/config.js';
+import { loadConfig, parseEnvContent, validateConfig } from '../src/config.js';
 import { ConversationMemory } from '../src/memory.js';
 import { shouldRespondToMessage, splitDiscordMessage, stripBotMention } from '../src/utils.js';
 
@@ -117,6 +117,12 @@ describe('ConversationMemory', () => {
 });
 
 describe('config and generateAiReply', () => {
+  it('strips invisible RTL/BOM characters when parsing .env content', () => {
+    const parsed = parseEnvContent('\u200fDISCORD_TOKEN=abc123\n\ufeffAI_API_KEY=key456\u200e\n');
+    assert.equal(parsed.DISCORD_TOKEN, 'abc123');
+    assert.equal(parsed.AI_API_KEY, 'key456');
+  });
+
   it('validates missing tokens and supports multiple providers', () => {
     const emptyConfig = loadConfig({});
     const errors = validateConfig(emptyConfig);
